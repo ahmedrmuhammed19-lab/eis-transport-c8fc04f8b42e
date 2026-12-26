@@ -1,5 +1,5 @@
 {
-  // Live at https://welcome-kit-fixer.qzyvnsfpwetxty2d.workers.dev
+  // Public address: https://welcome-kit-fixer.pages.dev (Pages project reading the same KV). This Worker keeps the KV in step with GitHub.
   // To update the page, push site/index.html to main: the Worker picks it up within about 10 minutes.
   "name": "welcome-kit-fixer",
   "account_id": "69ea470c65fd977ad1bc0a89e6d33676",
