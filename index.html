@@ -1029,11 +1029,28 @@ function toBlocks(M){const B=[];let docs=false;for(const s of M.S){const R=s.row
    else B.push({h:R.length?[]:h,items:s.k==="fresh"?[["p",s.text.replace(/\n/g," ")]]:items(s.text)})}}return B}
 async function build(M){await document.fonts.ready;const P=render(toBlocks(M)),d=new jspdf.jsPDF({unit:"mm",format:"a4",compress:true});for(let i=0;i<P.length;i++){if(i)d.addPage();d.addImage(await shot(P[i]),"JPEG",0,0,210,297,undefined,"FAST")}return d.output("blob")}
 /* ---------- نسخ المستندات للواتساب ---------- */
-function waText(G){const x=s=>String(s||"").trim().replace(/(\d+(?:\.\d+)?)×(\d+(?:\.\d+)?)/g,"\u200e$1\u200e×\u200e$2\u200e");
- return"*المستندات المطلوبة*\n\n"+G.map(([h,R])=>`*${h}*\n`+R.map(([t,d])=>{t=x(t).replace(/^[-•–]\s*/,"");return"• "+(d?(t===h?x(d):t+": "+x(d)):t)}).join("\n")).join("\n\n")}
-async function copyDocs(G,say){const n=G.reduce((a,g)=>a+g[1].length,0);if(!n){say("لم يتم اختيار أي مستندات.",0);return}const t=waText(G);let ok=false;
+const WA={"شهادة التحركات":["شهادة التحركات لآخر 7 سنوات (موجهة للسفارة) (لا تتعدى 3 شهور)"],
+"أعزب":["قيد فردي موجه للسفارة (لا يتعدى 3 شهور)"],"متزوج":["قيد عائلي موجه للسفارة (لا يتعدى 3 شهور)","قيد مدرسي لكل ابن موجه للسفارة"],"الزوجة":["شهادة زواج (لا تتعدى 3 شهور)","قيد مدرسي لكل ابن موجه للسفارة"],"الأطفال":["شهادات ميلاد الأبناء","قيد مدرسي لكل ابن موجه للسفارة"],"أحد الأبوين يسافر مع الأبناء دون الآخر":["إقرار موافقة من الشريك (الزوج/الزوجة) موجه للسفارة"],
+"سجل تجاري ساري":["سجل تجاري ساري - مستخرج حديث (آخر 3 شهور)"],"البطاقة الضريبية سارية":["البطاقة الضريبية سارية"],"بطاقة قيد في سجل المصدرين والمستوردين":["بطاقة قيد في سجل المصدرين والمستوردين (للأنشطة التجارية ذات الصلة)"],"ورقة تجديد البطاقة الضريبية":["ورقة تجديد البطاقة الضريبية"],
+"البطاقة الضريبية":["بطاقة ضريبية سارية وحديثة"],"كارنيه النقابة":["كارنيه النقابة المهنية ساري المفعول"],
+"خطاب العمل (HR Letter)":["خطاب العمل (HR Letter) موجه للسفارة"],"مفردات مرتب أو إثبات راتب":["مفردات مرتب أو إثبات راتب"],"برنت تأميني":["برنت تأميني (كشف التأمين الاجتماعي)"],"تفويض من الشركة":["تفويض رسمي من الشركة للسفر"],"كشف حساب الراتب":["كشف حساب البنك الذي يحول عليه الراتب"],"برنت معاشات":["برنت معاشات"],"قيد جامعة أو مدرسي":["قيد جامعة أو مدرسي موجه للسفارة"],
+"العضويات":["كارنيهات النوادي"],"الإيجارات":["عقود إيجار + إيصالات الإيجار"],"التأمين":["وثيقة تأمين صحي"],
+"صور شخصية (شنغن)":["صور شخصية (شنغن): صورتان خلفية بيضاء 3.5×4.5 بدون ظهور الأسنان"],"التأشيرات السابقة":["صور التأشيرات السابقة (شنغن، إنجلترا، أمريكا، كندا)"],
+"كشف حساب شخصي":["كشف حساب شخصي"],"كشف حساب شركة":["كشف حساب شركة"],"بيان أرصدة":["بيان أرصدة"]};
+const RAW={};for(const g of["moves","social","econ","travel","money"])C[g][1].forEach(r=>RAW[r[0]]=r[1]);DETAIL.forEach(d=>d[1].forEach(r=>RAW[r[0]]=r[1]));
+const BANK="اشتراطات كشف الحساب البنكي";
+function waList(G){const L=[],N=[],add=x=>{x=x.trim().replace(/^[-•–]\s*/,"");if(x&&!L.includes(x))L.push(x)};
+ for(const[,R]of G)for(let[t,d]of R){t=String(t||"").trim();d=String(d||"").trim();const w=RAW[t],same=w&&(d===w||d.startsWith(w+" - "));
+  if(t===BANK){N.push(d.replace(/^يجب أن يكون كشف الحساب\s*/,""));continue}
+  if(same&&WA[t]){WA[t].forEach(add);continue}
+  if(same)d=w;else{const z=SRCS.find(z=>d.endsWith(" - "+z));if(z)d=d.slice(0,-z.length-3)}
+  add(d&&t?t+": "+d:t||d)}
+ return[L,N]}
+function waText(G){const[L,N]=waList(G),x=s=>s.replace(/(\d+(?:\.\d+)?)×(\d+(?:\.\d+)?)/g,"\u200e$1\u200e×\u200e$2\u200e");
+ return[L.length?"*الأوراق المطلوبة:*\n\n"+L.map((t,i)=>i+1+". "+x(t)).join("\n"):"",...N.map(d=>"*اشتراطات كشف الحساب البنكي:*\n"+x(d))].filter(Boolean).join("\n\n")}
+async function copyDocs(G,say){const[L,N]=waList(G),n=L.length;if(!n&&!N.length){say("لم يتم اختيار أي مستندات.",0);return}const t=waText(G);let ok=false;
  try{await navigator.clipboard.writeText(t);ok=true}catch(e){const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.append(a);a.select();ok=document.execCommand("copy");a.remove()}
- say(ok?`تم نسخ المستندات (${n}).`:"تعذّر النسخ. استخدم متصفح Chrome.",ok)}
+ say(ok?n?`تم نسخ المستندات (${n}).`:"تم نسخ الاشتراطات.":"تعذّر النسخ. استخدم متصفح Chrome.",ok)}
 const DOCS=["moves","social","det","econ","travel","extra","money","new"];
 /* ---------- الواجهة ---------- */
 const F=[];let act=-1,busy=false,rmArm=null;
