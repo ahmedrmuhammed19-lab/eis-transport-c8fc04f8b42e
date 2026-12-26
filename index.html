@@ -1046,8 +1046,10 @@ function waList(G){const L=[],N=[],add=x=>{x=x.trim().replace(/^[-•–]\s*/,""
   if(same)d=w;else{const z=SRCS.find(z=>d.endsWith(" - "+z));if(z)d=d.slice(0,-z.length-3)}
   add(d&&t?t+": "+d:t||d)}
  return[L,N]}
+let hrTxt="";
+function waHr(){const h=HR.map(x=>x[0]);return"*توصيات خاصة بخطاب جهة العمل*\n"+(hrTxt||HR.map(x=>[x[0],...x[1]].join("\n")).join("\n")).split("\n").map(t=>t.trim()).filter(Boolean).map(t=>h.includes(t)?"\n*"+t+":*":"• "+t.replace(/^[•▪-]\s*/,"")).join("\n").replace(/^\n/,"")}
 function waText(G){const[L,N]=waList(G),x=s=>s.replace(/(\d+(?:\.\d+)?)×(\d+(?:\.\d+)?)/g,"\u200e$1\u200e×\u200e$2\u200e");
- return[L.length?"*الأوراق المطلوبة:*\n\n"+L.map((t,i)=>i+1+". "+x(t)).join("\n"):"",...N.map(d=>"*اشتراطات كشف الحساب البنكي:*\n"+x(d))].filter(Boolean).join("\n\n")}
+ return[L.length?"*الأوراق المطلوبة:*\n\n"+L.map((t,i)=>i+1+". "+x(t)).join("\n"):"",L.some(t=>/^خطاب العمل/.test(t))?waHr():"",...N.map(d=>"*اشتراطات كشف الحساب البنكي:*\n"+x(d))].filter(Boolean).join("\n\n")}
 async function copyDocs(G,say){const[L,N]=waList(G),n=L.length;if(!n&&!N.length){say("لم يتم اختيار أي مستندات.",0);return}const t=waText(G);let ok=false;
  try{await navigator.clipboard.writeText(t);ok=true}catch(e){const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.append(a);a.select();ok=document.execCommand("copy");a.remove()}
  say(ok?n?`تم نسخ المستندات (${n}).`:"تم نسخ الاشتراطات.":"تعذّر النسخ. استخدم متصفح Chrome.",ok)}
@@ -1069,7 +1071,7 @@ const at=id=>{const[i,j]=id.split(".");return F[act].M.S[i].rows[j]};
 $("#rev").addEventListener("input",e=>{const t=e.target,d=t.dataset;if(d.e){at(d.e)[d.e.split(".")[2]]=t.value}if(d.x)F[act].M.S[d.x].text=t.value;if(d.p)F[act].M.S[d.p].t=t.value;F[act].saved=0;F[act].edit=1});
 $("#rev").addEventListener("click",async e=>{const d=e.target.dataset;let r=1;if(d.ok)at(d.ok).ok=1;else if(d.del)at(d.del).del=1;else if(d.un)at(d.un).del=0;else if(d.sok)F[act].M.S[d.sok].ok=1;else if(d.tok)F[act].M.S[d.tok].tok=1;else r=0;
  if(r){F[act].saved=0;F[act].edit=1;const y=scrollY;review();list();scrollTo(0,y);return}
- if(e.target.id==="cpf"){const f=F[act],n=flags(f);await copyDocs(f.M.S.filter(s=>DOCS.includes(s.k)).map(s=>[s.t,s.rows.filter(r=>!r.del).map(r=>[r.t,r.one?"":r.d])]).filter(g=>g[1].length),(t,ok)=>$("#m").textContent=t+(ok&&n?` متبقي ${n} للمراجعة.`:""));return}
+ if(e.target.id==="cpf"){const f=F[act],n=flags(f);hrTxt=f.M.S.find(s=>s.k==="hr")?.text||"";await copyDocs(f.M.S.filter(s=>DOCS.includes(s.k)).map(s=>[s.t,s.rows.filter(r=>!r.del).map(r=>[r.t,r.one?"":r.d])]).filter(g=>g[1].length),(t,ok)=>$("#m").textContent=t+(ok&&n?` متبقي ${n} للمراجعة.`:""));return}
  if(e.target.id==="dl"){const f=F[act],b=e.target,n=flags(f);if(!nameOf(f)){$("#m").textContent="اكتب اسم العميل أولاً";return}
   if(n&&!f.force){f.force=1;$("#m").textContent=`متبقي ${n} للمراجعة. اضغط تحميل مرة أخرى للمتابعة.`;return}
   b.disabled=true;$("#m").textContent="جاري تجهيز الملف...";try{const u=URL.createObjectURL(await build(f.M)),a=document.createElement("a");a.href=u;a.download=`نموذج البيانات وخطة العمل - ${nameOf(f).replace(/[\\/:*?"<>|]/g," ")}.pdf`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);f.saved=1;f.force=0;$("#m").textContent="تم تحميل الملف";list()}catch(x){$("#m").textContent="تعذّر إنشاء الملف: "+x.message}b.disabled=false}});
@@ -1203,7 +1205,7 @@ async function makePdf(){await document.fonts.ready;const P=render(),d=new jspdf
  for(let i=0;i<P.length;i++){if(i)d.addPage();d.addImage(await shot(P[i]),"JPEG",0,0,210,297,undefined,"FAST")}return d.output("blob")}
 function check(){if(!(V.name||"").trim()){show(0);msg("اكتب الاسم بالكامل أولاً","bad");$('[data-v=name]').focus();return false}
  if(Object.entries(V).some(([k,x])=>k!=="rec"&&GAP.test(x))){msg("توجد فراغات لم تُملأ، راجع النصوص","bad");return false}return true}
-$("#cpn").onclick=()=>{const G=[],p=(t,l)=>{if(l.length)G.push([t,l])},q=g=>p(C[g][0],picked(g).map(r=>[r[0],joinR(r)]));
+$("#cpn").onclick=()=>{hrTxt="";const G=[],p=(t,l)=>{if(l.length)G.push([t,l])},q=g=>p(C[g][0],picked(g).map(r=>[r[0],joinR(r)]));
  q("moves");q("social");let no=[];DETAIL.forEach((d,i)=>{if(!K["job"+i])return;const l=d[1].filter((_,j)=>K[`det${i}_${j}`]);if(l.length)p("المستندات التفصيلية "+d[0],l.map(r=>[r[0],joinR(r)]));else no.push(C.job[1][i][0])});
  q("econ");q("travel");p("مستندات إضافية",lines("extra").map(x=>[x,""]));q("money");
  copyDocs(G,(t,ok)=>msg(t+(ok&&no.length?` لا توجد مستندات محددة لبند: ${no.join("، ")}.`:""),ok?"good":"bad"))};
